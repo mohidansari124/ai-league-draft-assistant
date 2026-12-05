@@ -1,6 +1,6 @@
 # AWS deployment
 
-Live demo: **https://draftdiff.77.112.209.133.sslip.io**. Stack: `draftwise-mvp`, region: `us-east-2`, instance: `i-099db5f828ed2921a`. Application release: `63e1e15e287adee6958d87222d8098db2e9ea422`. Initial launch: October 20, 2026 (America/Los_Angeles). GitHub CI passed for the application before launch; the deployment-script fixes are committed separately.
+Live demo: **https://draftdiff.77.112.209.133.sslip.io**. Stack: `draftwise-mvp`, region: `us-east-2`, instance: `i-099db5f828ed2921a`. Application release: `8623e4df884071dd1667138b87e1e928cc018949`. Final demo polish deployed December 5, 2026; [release CI passed](https://github.com/mohidansari124/ai-league-draft-assistant/actions/runs/47579570993). Initial launch: October 20, 2026 (America/Los_Angeles). GitHub CI passed for the application before launch; the deployment-script fixes are committed separately.
 
 The local `draftwise` CLI profile is authenticated through AWS browser login. Do not commit its cached credentials. The $25 monthly AWS budget is tracking only: it has no email subscribers or automatic shutdown action.
 

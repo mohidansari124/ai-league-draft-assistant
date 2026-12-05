@@ -22,6 +22,10 @@ The existing React/FastAPI/SQLite architecture, scoring weights, data sources, s
 - Desktop and mobile screenshots in ignored `.test-artifacts/final-adc-*` were visually reviewed.
 - Browser tests use disabled live statistics; provider outage is injected in a backend integration test. Production inspection separately confirmed the actual OP.GG patch-mismatch behavior. Tests do not prove future provider availability.
 
+## Production release
+
+Application commit `8623e4df884071dd1667138b87e1e928cc018949` was deployed to the existing AWS server on December 5, 2026 after [GitHub CI passed](https://github.com/mohidansari124/ai-league-draft-assistant/actions/runs/47579570993), including Docker build and persistence smoke testing. Both public hostname health checks returned HTTP 200 over verified HTTPS. The live browser flow confirmed the ADC example, Ashe/Caitlyn comparison, labeled historical builds/runes, all eleven score factors, and return to draft. No migration or additional resource was needed.
+
 ## Intentional limits and recording risks
 
 - No schema change, account system, anonymous feedback endpoint, scraper expansion or new data provider. A feedback form URL was not supplied; the actual feedback examples are documented instead.
