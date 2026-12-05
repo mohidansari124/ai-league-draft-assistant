@@ -11,7 +11,7 @@ test("example draft produces ranked picks, builds, and transparent scores", asyn
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Try top-lane example" }).click();
   await expect(
     page.getByRole("button", { name: "Analyze draft", exact: true }),
   ).toBeEnabled();
@@ -60,7 +60,7 @@ test("search, pool editing, comfort, draft changes, and duplicate prevention", a
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Try top-lane example" }).click();
   await page.getByRole("combobox", { name: "Ornn comfort" }).selectOption("5");
   await page.getByRole("button", { name: "Edit pool" }).click();
   await page.getByRole("textbox", { name: "Search champions" }).fill("Gwen");
@@ -97,7 +97,7 @@ test("all roles work with partial drafts and jungle disables lane opponent", asy
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Try top-lane example" }).click();
   await expect(
     page.getByRole("button", { name: "Analyze draft", exact: true }),
   ).toBeEnabled();
@@ -124,7 +124,7 @@ test("empty pool prevents analysis and failed requests stay recoverable", async 
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Try top-lane example" }).click();
   await page.getByRole("button", { name: "Edit pool" }).click();
   for (const name of ["Ornn", "Garen", "Malphite", "Mordekaiser"])
     await page
@@ -134,7 +134,7 @@ test("empty pool prevents analysis and failed requests stay recoverable", async 
   await expect(
     page.getByRole("button", { name: "Analyze draft", exact: true }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Try top-lane example" }).click();
   await page.route("**/api/analyze", (route) =>
     route.fulfill({
       status: 503,
@@ -161,7 +161,7 @@ test("mobile layout, keyboard dialog, and results have no horizontal overflow", 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Try top-lane example" }).click();
   await expect(
     page.getByRole("button", { name: "Analyze draft", exact: true }),
   ).toBeEnabled();
@@ -199,7 +199,7 @@ test("full roster champions can be searched, picked, and analyzed", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByRole("button", { name: "Try top-lane example" }).click();
   await page.getByRole("button", { name: "Mid", exact: true }).click();
   await page.getByRole("button", { name: "Edit pool" }).click();
   await page.getByRole("textbox", { name: "Search champions" }).fill("Akali");
@@ -444,4 +444,118 @@ test("all-roster champion shows real kit data without empty evidence panels", as
     path: `${artifacts}/champion-toolkit-mobile.png`,
     fullPage: true,
   });
+});
+
+for (const viewport of [
+  { width: 1440, height: 1100 },
+  { width: 390, height: 844 },
+]) {
+  test(`primary ADC recording flow at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("/");
+    await page.getByRole("button", { name: "Try top-lane example" }).click();
+    await page.getByRole("button", { name: "Load ADC example" }).click();
+    await expect(
+      page.getByRole("combobox", { name: "Your lane opponent" }),
+    ).toHaveValue("Jhin");
+    for (const name of ["Draven", "Twitch", "Caitlyn", "Ashe"])
+      await expect(
+        page.getByRole("combobox", { name: `${name} comfort` }),
+      ).toHaveValue("3");
+    await page.screenshot({
+      path: `${artifacts}/final-adc-builder-${viewport.width}.png`,
+      fullPage: true,
+    });
+    await page
+      .getByRole("button", { name: "Analyze draft", exact: true })
+      .click();
+    await expect(page.locator(".recommendation-card")).toHaveCount(4);
+    await expect(page.locator(".result-hero")).toContainText("BEST DRAFT FIT");
+    await expect(page.locator(".result-hero")).toContainText("WHY IT WORKS");
+    await expect(
+      page.getByRole("region", { name: "Top pick comparison" }),
+    ).toContainText("draft-fit points");
+    await expect(
+      page.getByRole("region", { name: "Top pick comparison" }),
+    ).toContainText("not a difference in win probability");
+    await expect(page.locator(".result-hero")).toContainText(
+      "Draft fit, not a win probability",
+    );
+    await expect(page.locator(".result-hero")).toContainText(
+      "Using heuristic scoring",
+    );
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({
+      path: `${artifacts}/final-adc-results-${viewport.width}.png`,
+    });
+    for (const tab of ["Build & runes", "Score breakdown", "Game plan"]) {
+      await page.getByRole("tab", { name: tab, exact: true }).click();
+      if (tab === "Build & runes") {
+        await expect(
+          page.getByRole("heading", { name: "Rune page" }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("heading", { name: "Core items", exact: true }),
+        ).toBeVisible();
+        await expect(page.getByRole("tabpanel")).toContainText(
+          "Historical sample guide (14.24)",
+        );
+      }
+      if (tab === "Score breakdown")
+        await expect(page.locator(".factor")).toHaveCount(11);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: `${artifacts}/final-adc-${tab.split(" ")[0]}-${viewport.width}.png`,
+      });
+    }
+    await page
+      .getByRole("button", { name: "Back to draft", exact: true })
+      .click();
+    await expect(
+      page.getByRole("combobox", { name: "Your lane opponent" }),
+    ).toHaveValue("Jhin");
+    expect(errors).toEqual([]);
+  });
+}
+
+test("catalog network failure recovers and analysis shows a loading state", async ({
+  page,
+}) => {
+  await page.route("**/api/champions", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText(
+    "Could not connect to Draftwise",
+  );
+  await page.unroute("**/api/champions");
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(
+    page.getByRole("combobox", { name: "Ashe comfort" }),
+  ).toBeVisible();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/analyze", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page
+    .getByRole("button", { name: "Analyze draft", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: /Analyzing draft/ }),
+  ).toBeDisabled();
+  await expect(
+    page.getByText("Checking available statistics.", { exact: false }),
+  ).toBeVisible();
+  release();
+  await expect(page.locator(".recommendation-card")).toHaveCount(4);
 });

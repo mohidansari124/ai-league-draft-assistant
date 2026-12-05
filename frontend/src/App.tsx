@@ -137,8 +137,8 @@ export default function App() {
       `${ROLE_NAMES[role]} selected. Draft cleared and a starter pool loaded.`,
     );
   }
-  function loadExample() {
-    setDraft({ ...DEMO, comfort: {} });
+  function loadExample(example: Draft = ADC_DEMO) {
+    setDraft({ ...example, comfort: {} });
     setAnalysis(null);
     setError("");
     setAnnouncement("Example draft loaded. Ready to analyze.");
@@ -207,6 +207,24 @@ export default function App() {
     }
   }
   const result = analysis?.recommendations[selected];
+  const best = analysis?.recommendations[0];
+  const runnerUp = analysis?.recommendations[1];
+  const lead = best && runnerUp ? best.score - runnerUp.score : 0;
+  const differences =
+    best && runnerUp
+      ? best.factors
+          .map((f) => ({
+            label: f.label,
+            delta:
+              f.points -
+              (runnerUp.factors.find((other) => other.key === f.key)?.points ??
+                f.points),
+          }))
+          .filter((f) => f.delta > 0.05)
+          .sort((a, b) => b.delta - a.delta)
+          .slice(0, 2)
+      : [];
+
   const blocked = (name: string) =>
     picker?.kind === "pool"
       ? [...allies, ...enemies].includes(name)
@@ -304,11 +322,17 @@ export default function App() {
                 </div>
                 <button
                   className="button secondary example-button"
-                  onClick={loadExample}
+                  onClick={() => loadExample()}
                 >
-                  <RotateCcw size={15} /> Load example
+                  <RotateCcw size={15} /> Load ADC example
                 </button>
               </section>
+              <button
+                className="text-button alternate-example"
+                onClick={() => loadExample(DEMO)}
+              >
+                Try top-lane example
+              </button>
               {catalogError ? (
                 <div className="error-state" role="alert">
                   <Info />
@@ -325,17 +349,6 @@ export default function App() {
               ) : (
                 <div className="builder-grid">
                   <div className="builder-main">
-                    <SavedDrafts
-                      draft={draft}
-                      onLoad={(saved) => {
-                        setDraft(saved);
-                        setAnalysis(null);
-                        setError("");
-                        setAnnouncement(
-                          "Saved draft loaded. Analyze again for current results.",
-                        );
-                      }}
-                    />
                     <section className="panel role-panel">
                       <div className="section-heading">
                         <span className="step-number">01</span>
@@ -587,6 +600,17 @@ export default function App() {
                         </select>
                       </div>
                     </section>
+                    <SavedDrafts
+                      draft={draft}
+                      onLoad={(saved) => {
+                        setDraft(saved);
+                        setAnalysis(null);
+                        setError("");
+                        setAnnouncement(
+                          "Saved draft loaded. Analyze again for current results.",
+                        );
+                      }}
+                    />
                   </div>
                   <aside className="summary-column">
                     <section className="panel summary-panel">
@@ -627,7 +651,13 @@ export default function App() {
                                     ? 5
                                     : 4)
                                   ? "Covered"
-                                  : "Room to improve"}
+                                  : allies.some(
+                                        (n) =>
+                                          champion(n)?.traitSource ===
+                                          "unrated",
+                                      )
+                                    ? "Not fully assessed"
+                                    : "Room to improve"}
                               </small>
                             </div>
                             <div className="segmented-bar">
@@ -689,7 +719,9 @@ export default function App() {
                         {!busy && <ArrowRight size={18} />}
                       </button>
                       <p className="button-caption">
-                        Your top picks, with the reasoning behind them.
+                        {busy
+                          ? "Checking available statistics. If the provider is unavailable, labeled fallback results will still appear."
+                          : "Your top picks, with the reasoning behind them."}
                       </p>
                     </section>
                     <div className="transparency-note">
@@ -752,34 +784,6 @@ export default function App() {
                       : "Heuristic fallback"}
                   </span>
                 </section>
-                <div
-                  className={`recommendation-grid ${analysis.recommendations.length === 4 ? "four-picks" : ""}`}
-                >
-                  {analysis.recommendations.map((r, i) => (
-                    <button
-                      className={`recommendation-card ${selected === i ? "selected" : ""}`}
-                      key={r.champion}
-                      onClick={() => setSelected(i)}
-                      aria-pressed={selected === i}
-                    >
-                      <span className="rank">0{r.rank}</span>
-                      <Portrait champion={champion(r.champion)} />
-                      <div>
-                        <small>
-                          {i === 0 ? "BEST DRAFT FIT" : "ALTERNATIVE PICK"}
-                        </small>
-                        <strong>{r.champion}</strong>
-                        <span>
-                          {champion(r.champion)?.archetype.replace("-", " ")}
-                        </span>
-                      </div>
-                      <b className="recommendation-score">
-                        {r.score.toFixed(1)}
-                        <small>/ 100</small>
-                      </b>
-                    </button>
-                  ))}
-                </div>
                 <div className="results-layout">
                   <div>
                     <section className="panel result-hero">
@@ -787,8 +791,10 @@ export default function App() {
                         <Portrait large champion={champion(result.champion)} />
                         <div>
                           <div className="eyebrow">
-                            RANK #{result.rank} ·{" "}
-                            {ROLE_NAMES[draft.role].toUpperCase()}
+                            {result.rank === 1
+                              ? "BEST DRAFT FIT"
+                              : `RANK #${result.rank}`}{" "}
+                            · {ROLE_NAMES[draft.role].toUpperCase()}
                           </div>
                           <h2>{result.champion}</h2>
                           <p>{champion(result.champion)?.title}</p>
@@ -807,10 +813,74 @@ export default function App() {
                         </span>
                       </div>
                       <p className="explanation">{result.explanation}</p>
+                      <p className="fit-disclosure">
+                        Draft fit, not a win probability.
+                      </p>
+                      {!result.matchup.known && (
+                        <p className="stats-warning">
+                          Matchup unrated
+                          {result.matchup.opponent
+                            ? ` vs. ${result.matchup.opponent}`
+                            : ""}
+                          : neutral scoring, not evidence of an even or
+                          favorable lane.
+                        </p>
+                      )}
+                      {analysis.statisticsMode === "fallback" && (
+                        <p className="stats-warning">
+                          Using heuristic scoring. No sufficient matching-patch
+                          statistics are available for scoring; source details
+                          and warnings remain below.
+                        </p>
+                      )}
                     </section>
-                    <Statistics result={result} />
-                    {result.onetricks && (
-                      <Onetricks evidence={result.onetricks} />
+                    <div
+                      className={`recommendation-grid ${analysis.recommendations.length === 4 ? "four-picks" : ""}`}
+                    >
+                      {analysis.recommendations.map((r, i) => (
+                        <button
+                          className={`recommendation-card ${selected === i ? "selected" : ""}`}
+                          key={r.champion}
+                          onClick={() => setSelected(i)}
+                          aria-pressed={selected === i}
+                        >
+                          <span className="rank">0{r.rank}</span>
+                          <Portrait champion={champion(r.champion)} />
+                          <div>
+                            <small>
+                              {i === 0 ? "BEST DRAFT FIT" : "ALTERNATIVE PICK"}
+                            </small>
+                            <strong>{r.champion}</strong>
+                            <span>
+                              {champion(r.champion)?.archetype.replace(
+                                "-",
+                                " ",
+                              )}
+                            </span>
+                          </div>
+                          <b className="recommendation-score">
+                            {r.score.toFixed(1)}
+                            <small>/ 100</small>
+                          </b>
+                        </button>
+                      ))}
+                    </div>
+                    {best && runnerUp && (
+                      <section
+                        className="panel comparison-note"
+                        aria-label="Top pick comparison"
+                      >
+                        <h3>Why #1 over #2?</h3>
+                        <p>
+                          {lead < 0.005
+                            ? `${best.champion} and ${runnerUp.champion} tie on draft fit. Alphabetical order breaks the tie; neither has a score advantage.`
+                            : `${best.champion} leads ${runnerUp.champion} by ${lead.toFixed(1)} draft-fit points. ${differences.length ? "Largest positive differences: " + differences.map((f) => `${f.label.toLowerCase()} (+${f.delta.toFixed(1)})`).join(" and ") + ". Other factors can offset these gains." : "The total reflects all eleven weighted factors."}`}
+                        </p>
+                        <p className="muted">
+                          Compare either pick in Score breakdown. This gap is
+                          not a difference in win probability.
+                        </p>
+                      </section>
                     )}
                     <div
                       className="result-tabs"
@@ -957,6 +1027,10 @@ export default function App() {
                         </section>
                       )}
                     </div>
+                    <Statistics result={result} />
+                    {result.onetricks && (
+                      <Onetricks evidence={result.onetricks} />
+                    )}
                   </div>
                   <aside className="results-side">
                     <section className="panel detail-panel">
@@ -978,7 +1052,9 @@ export default function App() {
                           <p>More picks needed to establish strengths.</p>
                         )}
                       </div>
-                      <h3 className="small-heading">OPPORTUNITIES TO FILL</h3>
+                      {analysis.composition.needs.length > 0 && (
+                        <h3 className="small-heading">OPPORTUNITIES TO FILL</h3>
+                      )}
                       <div className="tag-list needs">
                         {analysis.composition.needs.map((n) => (
                           <span key={n}>{n}</span>

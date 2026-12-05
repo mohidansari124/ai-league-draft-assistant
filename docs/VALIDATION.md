@@ -1,3 +1,40 @@
+# Final submission polish - December 5, 2026
+
+The existing React/FastAPI/SQLite architecture, scoring weights, data sources, saved drafts, and both example drafts are preserved.
+
+## Audit findings and changes
+
+- The live ADC example returned usable results with OP.GG patch 16.23 excluded from scoring against the pinned 16.21.1 roster. Preserved this safeguard and added prominent fallback/matchup disclosures beside the explanation.
+- Load ADC example now restores the initial four-champion ADC demo; the original top example remains separately available.
+- Moved saved drafts after the draft editor, bringing the role/pool earlier in the initial flow.
+- Moved the selected champion and Why it works above alternative cards; adjusted mobile cards, labels and tab targets. Detail navigation is sticky and precedes long evidence panels.
+- Added a numerical #1/#2 comparison from existing factor contributions, with explicit tie behavior and no win-probability claim. This responds to actual feedback reported by the developer.
+- Neutral factors are no longer called strengths by the deterministic explanation template. Rankings and numeric scores are unchanged.
+- Added loading guidance and a public-facing network-recovery message. Incomplete allied profiles no longer imply a proven composition weakness; empty opportunities headings are omitted.
+- Runes/core items precede shopping notes. General advice respects historical-source labels rather than implying every displayed build came from OP.GG.
+- README now leads with problem/product/features/limitations, correct deployment status, the ADC demo, three user-reported feedback examples and a timed pitch outline. No adoption counts or survey results are fabricated.
+
+## Verification
+
+- Backend: 83 tests passed, including new provider-outage ADC integration and neutral-evidence explanation checks. One existing dependency deprecation warning remains.
+- TypeScript/Vite production build passes; frontend formatting passes.
+- Browser suite: 13 scenarios, including desktop 1440px and mobile 390 x 844 ADC flows, builds, scores, return to draft, no horizontal overflow, loading/recovery, persistence, other roles and source disclosures.
+- Desktop and mobile screenshots in ignored `.test-artifacts/final-adc-*` were visually reviewed.
+- Browser tests use disabled live statistics; provider outage is injected in a backend integration test. Production inspection separately confirmed the actual OP.GG patch-mismatch behavior. Tests do not prove future provider availability.
+
+## Intentional limits and recording risks
+
+- No schema change, account system, anonymous feedback endpoint, scraper expansion or new data provider. A feedback form URL was not supplied; the actual feedback examples are documented instead.
+- Draft pasting is a future idea, not an implemented feature.
+- Data remains pinned to Riot 16.21.1. A patch refresh would change demo inputs and requires separate validation. Historical 14.24 builds remain explicitly labeled, not represented as current recommendations. Some champions have kit/research links rather than verified builds.
+- Live statistics can change rankings or take up to the existing 18-second collection budget (plus optional explanation time if enabled). Production uses template explanations. Rehearse once before recording and keep fallback/source labels visible.
+- GitHub reports the repository as public, so the submission link is accessible without collaborator access. Video capture/submission and permission-safe attribution of feedback remain the student's tasks.
+- Release uses the existing manual AWS procedure in DEPLOYMENT.md; no additional cloud resource or migration is required. CI is verification, not automatic deployment.
+
+---
+
+## Earlier validation history
+
 # Full-roster and real-statistics validation
 
 Verified on Windows with Python 3.12.14 and Node.js 24.19.0.

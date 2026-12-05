@@ -5,9 +5,6 @@ import type { Recommendation } from "../types";
 export default function Build({ result }: { result: Recommendation }) {
   return (
     <>
-      {result.adcAdvice && (
-        <AdcAdvice advice={result.adcAdvice} decisionsOnly />
-      )}
       {result.runes.runes.length > 0 && (
         <section className="panel detail-panel">
           <div className="detail-heading">
@@ -89,6 +86,9 @@ export default function Build({ result }: { result: Recommendation }) {
             </div>
           ) : null}
         </section>
+      )}
+      {result.adcAdvice && (
+        <AdcAdvice advice={result.adcAdvice} decisionsOnly />
       )}
     </>
   );

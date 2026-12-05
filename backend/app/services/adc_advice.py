@@ -29,7 +29,7 @@ def advice_for(name, request):
     notes.append({"title": "After lane", "text": profile["teamfight"], "sources": [source(name, "guide")]})
     # This is explicit app-authored decision guidance, not attributed matchup build data.
     decisions = [profile["decision"],
-        "The displayed OP.GG items and runes describe this champion's ADC games overall, not this particular opponent. Keep their source label in mind when adapting the build.",
+        "Any displayed builds and runes are general champion guides, not this particular opponent. Check each source and patch label: historical samples are not current-patch recommendations.",
         "Check both supports before choosing aggression or sustain. This library does not yet recommend matchup-specific item orders or rune substitutions."]
     return {"identity": profile["identity"], "reviewedAt": data["reviewedAt"], "basis": data["basis"],
             "opponentCovered": covered, "coverage": f"Mechanics notes for {opponent}; combined with your champion's plan, not a separately validated pair guide." if covered else "No reviewed opponent notes for this selection. Showing your champion's general plan only.",

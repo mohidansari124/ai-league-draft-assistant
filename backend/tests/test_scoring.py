@@ -71,3 +71,10 @@ def test_all_roles_have_complete_guides(role):
     assert len(response.recommendations) == 3
     assert all(0 <= r.score <= 100 for r in response.recommendations)
     assert all(len(r.runes.runes) == 5 for r in response.recommendations)
+
+
+def test_neutral_missing_evidence_is_not_described_as_a_strength():
+    result = analyze(AnalyzeRequest(role="mid", championPool=["Akali"], comfort={"Akali": 1}), statistics_requested=True).recommendations[0]
+    assert "no above-neutral" in result.explanation
+    assert "no matchup advantage is assumed" in result.explanation
+    assert "fits this draft through observed role performance" not in result.explanation

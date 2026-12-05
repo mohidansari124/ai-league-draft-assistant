@@ -86,3 +86,31 @@ def test_entire_roster_has_official_toolkits():
         assert [a["key"] for a in kit["abilities"]] == ["Passive", "Q", "W", "E", "R"]
         assert all(a["name"] and a["description"] and "<" not in a["description"] for a in kit["abilities"])
         assert kit["sourceUrl"] == f"https://ddragon.leagueoflegends.com/cdn/{catalog['metadataVersion']}/data/en_US/champion/{champion['id']}.json"
+
+
+def test_adc_demo_survives_provider_outage_with_honest_evidence(monkeypatch):
+    from app.services import opgg
+    monkeypatch.setenv("STATS_PROVIDER", "opgg")
+    async def fail(*args):
+        raise httpx.ConnectError("Test provider outage")
+    monkeypatch.setattr(opgg, "get_champion_stats", fail)
+    payload = dict(role="adc", championPool=["Draven", "Twitch", "Caitlyn", "Ashe"],
+                   allies=["Ornn", "Vi", "Orianna", "Lulu"],
+                   enemies=["Garen", "Lee Sin", "Ahri", "Jhin", "Nautilus"], laneOpponent="Jhin")
+    response = client.post("/api/analyze", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["statisticsMode"] == "fallback"
+    assert len(data["recommendations"]) == 4
+    assert any("OP.GG statistics unavailable" in warning for warning in data["warnings"])
+    for result in data["recommendations"]:
+        assert result["statistics"] is None
+        assert not result["matchup"]["known"]
+        assert "no matchup advantage is assumed" in result["explanation"]
+        if result["coreItems"]:
+            assert result["buildSource"] == "Historical sample guide (14.24)"
+        else:
+            assert result["buildSource"] == "Unavailable"
+        assert result["adcAdvice"] and result["gamePlan"]
+    top = data["recommendations"][0]
+    assert top["coreItems"] and top["runes"]["runes"]

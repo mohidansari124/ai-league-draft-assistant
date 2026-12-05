@@ -136,8 +136,15 @@ def analyze(request: AnalyzeRequest, statistics=None, statistics_requested=False
         source = f"OP.GG · patch {stats['patch']}" if usable else ""
         build_source = source if usable and stats.get("coreItems") else "Historical sample guide (14.24)" if c["name"] in guides else "Unavailable"
         rune_source = source if usable and stats.get("runes") else "Historical sample guide (14.24)" if c["name"] in guides else "Unavailable"
-        notable = sorted([f for f in factors if f.key != "matchup"], key=lambda f: f.points / f.maximum, reverse=True)[:2]
-        explanation = f"{c['name']} fits this draft through {notable[0].label.lower()} and {notable[1].label.lower()}. {notable[0].reason} " + (synergies[0] if synergies else notable[1].reason)
+        # Neutral credit is uncertainty, not a reason to recommend a champion.
+        notable = sorted([f for f in factors if f.key != "matchup" and f.points > f.maximum / 2], key=lambda f: f.points / f.maximum, reverse=True)[:2]
+        if notable:
+            labels = " and ".join(f.label.lower() for f in notable)
+            explanation = f"{c['name']} fits this draft through {labels}. " + " ".join(f.reason for f in notable)
+        else:
+            explanation = f"{c['name']} has no above-neutral non-matchup factor in this draft. Its position reflects the weighted score, including your comfort and neutral credit for missing evidence; it is not proof of an advantage."
+        if not matchup.known:
+            explanation += " The lane matchup is unrated, so no matchup advantage is assumed."
         lane_tip = catalog["matchups"].get(f"{c['name']}|{request.laneOpponent}", {}).get("text")
         plan = ["Heuristic lane plan: " + lane_tip if lane_tip else "Track enemy positions and avoid committing without vision. Secure safe farm, learn the opponent's trading pattern, and keep a defensive cooldown for disengaging."]
         plan.append("Coordinate initiation with your team, then use crowd control to create space for allied damage." if (c["traits"]["engage"] or 0) >= 2 else "Play around your team's initiation and preserve your defensive cooldowns before committing damage.")

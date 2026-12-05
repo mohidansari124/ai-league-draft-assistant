@@ -2,7 +2,30 @@
 
 **Live AWS demo:** https://draftdiff.77.112.209.133.sslip.io
 
-A working CS4800 Software Engineering with AI MVP. Enter a League draft, choose a personal champion pool, and get up to three contextual recommendations with transparent scores, matchup notes, runes, item suggestions, and a game plan.
+Draftwise helps League of Legends players choose a familiar champion that fits the team they are drafting. Tier lists cannot account for your personal comfort, allied picks and enemy threats together. Draftwise compares your pool and explains the factors behind each recommendation.
+
+Start with the preloaded ADC draft, click **Analyze draft**, then inspect **Why it works**, **Build & runes**, and **Score breakdown**. The focused pool is Draven, Twitch, Caitlyn and Ashe. Other roles and the entire bundled roster remain selectable.
+
+### Main features
+
+- Editable champion pool, comfort ratings and team picks, with duplicate prevention.
+- Deterministic rankings with all eleven score contributions explained; scores are draft fit, never win probability.
+- Team composition, reviewed ADC mechanics notes and full-roster champion kits.
+- Observed OP.GG statistics when available, with patch/sample checks and explicit fallback disclosures.
+- Builds and runes with their source and patch, plus situational advice and research links.
+- Anonymous saved drafts persisted in SQLite, desktop/mobile layouts, and GitHub CI.
+
+### Data and limitations at a glance
+
+The bundled roster and kits are a **16.21.1 snapshot**, not a promise of the latest patch. OP.GG observations from other patches remain visible for context but cannot influence scores or builds. When verified builds are absent, covered champions use explicitly labeled **historical 14.24 guides**. Treat these as examples, not current-patch shopping instructions. Composition profiles are educational heuristics; missing matchup evidence receives neutral credit. Onetricks observations are dated reference snapshots, not a live feed.
+
+Promotion has included League in-game chat and Reddit communities/forums. No verified adoption count is claimed here. The developer reports these three pieces of feedback; they are qualitative examples, not a survey or measured adoption result:
+
+- "I like that it doesn't just tell me what to pick. It explains why the champion fits the draft."
+- "I want to know why the #1 pick is better than the #2 pick."
+- "It would be cool if I could paste my current draft instead of entering every champion manually."
+
+The first two informed the explanation-first layout and a score-based #1/#2 comparison. Pasting a draft remains a future idea, not an implemented feature. A goal of 200 users is aspirational, not an achieved metric.
 
 **React + TypeScript + Vite + Tailwind CSS frontend; Python + FastAPI backend; SQLite database.** Includes all 173 champions in Riot Data Dragon 16.21.1 and real OP.GG statistics through its official public MCP service. Works without API keys. No login or accounts.
 
@@ -24,7 +47,7 @@ cd ..
 
 Open **http://127.0.0.1:5173**. API health: http://127.0.0.1:8000/api/health. Interactive API docs: http://127.0.0.1:8000/docs. Press **Ctrl+C** in the launcher terminal to stop both servers. No environment file is needed for the demo.
 
-The private repository requires GitHub access. If Python is installed as `python` instead of the Windows `py` launcher, use `python -m venv .venv` with Python 3.12. Dependencies and browser testing binaries require internet for their initial installation; live OP.GG queries require internet. The roster and heuristic fallback work offline.
+The repository is public. If Python is installed as `python` instead of the Windows `py` launcher, use `python -m venv .venv` with Python 3.12. Dependencies and browser testing binaries require internet for their initial installation; live OP.GG queries require internet. The roster and heuristic fallback work offline.
 
 ### Run frontend and backend separately
 
@@ -45,15 +68,28 @@ Vite proxies `/api` to port 8000. Both servers bind to localhost. The public dem
 
 ## Demonstration
 
-The app starts with the personal ADC example. **Load example** loads the original top-lane demonstration:
+The app starts ready to analyze; **Load ADC example** restores this same draft:
 
-- Role: Top
-- Pool: Ornn, Garen, Malphite, Mordekaiser; comfort defaults to 3 / 5
-- Allies: Jarvan IV, Orianna, Jinx, Lulu
-- Enemies: Darius, Lee Sin, Zed, Samira, Nautilus
-- Lane opponent: Darius
+- Role: ADC; pool: Draven, Twitch, Caitlyn, Ashe; comfort: 3 / 5
+- Allies: Ornn, Vi, Orianna, Lulu
+- Enemies: Garen, Lee Sin, Ahri, Jhin, Nautilus
+- Lane opponent: Jhin
 
-Click **Analyze draft**, inspect the three ranked picks, and open **Build & runes** and **Score breakdown**. Click a different recommendation to inspect its full guide. Return to the draft to change comfort, picks or role and compare. Changing role clears the draft and loads a starter pool for that role. Teams may be incomplete. The pool picker supports multiple selections; all pickers support search and Escape to close.
+**Try top-lane example** preserves the original Ornn/Garen/Malphite/Mordekaiser demonstration. No setup is required for the primary ADC demo.
+
+Click **Analyze draft**, inspect the ranked picks, and open **Build & runes** and **Score breakdown**. Click a different recommendation to inspect its full guide. Return to the draft to change comfort, picks or role and compare. Changing role clears the draft and loads a starter pool for that role. Teams may be incomplete. The pool picker supports multiple selections; all pickers support search and Escape to close.
+
+### Under-two-minute video outline
+
+- **0–15s — Problem:** “Champion select is fast. A strong champion on a tier list may not fit my team or my comfort.”
+- **15–35s — Product:** Show the preloaded ADC pool, comfort and both teams. Click Analyze draft.
+- **35–65s — Why it matters:** Show the top recommendation and read its actual explanation. Open Score breakdown: every point is inspectable, and the score is not a predicted win rate.
+- **65–85s — Practical detail:** Open Build & runes, noting the displayed source/patch. Return to the draft to show that picks are preserved.
+- **85–100s — Reaching users:** “I shared Draftwise through League in-game chat and Reddit communities.” Do not claim clicks, testers or 200 users without evidence.
+- **100–110s — Feedback:** "One player liked that it explains why a champion fits. Another wanted to compare the first two picks, so I added a transparent score comparison. A third suggested pasting a draft: that is a future idea."
+- **110–118s — Learning:** “The engineering lesson was to keep rankings deterministic and make missing or outdated evidence visible, so the app still works when a stats provider fails.” End with the live and GitHub URLs.
+
+Before recording, run the ADC example once to check provider behavior. A cold request can take up to the configured statistics budget; cached calls are quicker. A fallback result is valid to demonstrate if its label stays visible. Do not claim that the same champion always ranks first with live statistics.
 
 ## Architecture
 
@@ -119,7 +155,7 @@ cd ..
 
 Browser tests start the two servers automatically if needed. They cover the required example, results tabs, champion search, duplicate prevention, comfort selection, all roles, partial drafts, empty pools, failure recovery, keyboard modal behavior and 390px mobile layout. Screenshots go to `.test-artifacts/`, which is not committed. Playwright traces are retained for failing tests.
 
-The build outputs `frontend/dist/`. Serving that static build in production still requires routing `/api` to FastAPI; the included Docker image serves it alongside FastAPI; cloud deployment is pending.
+The build outputs `frontend/dist/`. Serving that static build in production still requires routing `/api` to FastAPI; the included Docker image serves it alongside FastAPI; the public AWS deployment uses this same architecture.
 
 ## Optional AI explanations
 
@@ -139,7 +175,7 @@ Restart the backend. `EXPLANATION_PROVIDER=template` (the default) or an absent 
 
 ## Real statistics and the full roster
 
-**173 champions**, including the latest roster entries, are selectable across the draft. Riot Data Dragon **16.21.1** supplies names, titles, portraits and static item metadata. Observed OP.GG role shares determine the initial role map (at least 10% of that champion's observed games in the role); this is not a prohibition on creative off-meta picks. In the personal pool, the app currently filters by supported roles.
+**173 champions**, in the bundled snapshot, are selectable across the draft. Riot Data Dragon **16.21.1** supplies names, titles, portraits and static item metadata. Observed OP.GG role shares determine the initial role map (at least 10% of that champion's observed games in the role); this is not a prohibition on creative off-meta picks. In the personal pool, the app currently filters by supported roles.
 
 `STATS_PROVIDER=opgg` is the default. No OP.GG or Riot API key is required for the public MCP integration. Requests fetch statistics only for eligible pool champions. Results are cached locally under ignored `.cache/opgg/` for six hours, with a maximum of four concurrent requests and an 18-second overall statistics budget. No website HTML is scraped and no private website endpoints are used.
 
@@ -147,7 +183,7 @@ The result UI shows source, provider patch, role sample count, match win rate, r
 
 Only statistics on the same major/minor patch as the bundled Riot roster, with at least **100 games**, influence scores. Small samples are shrunk toward 50%. OP.GG returns selected strong/weak counter matchups, **not every opponent pair**. A missing matchup receives neutral credit and is labeled unrated; its absence is not proof of an even matchup. These are match outcomes, not lane-win rates or a user's predicted win probability.
 
-Observed core builds and rune pages replace old sample guides when available on the matching patch with at least 100 observations. Build-completion outcomes are affected by game length and gold and are not causal estimates. When missing, the 38 original historical guides remain clearly labeled **Historical sample guide (14.24)**. New champions without a verified guide show **Unavailable**, rather than invented items/runes.
+Observed core builds and rune pages replace old sample guides when available on the matching patch with at least 100 observations. Build-completion outcomes are affected by game length and gold and are not causal estimates. When missing, the 38 original historical guides remain clearly labeled **Historical sample guide (14.24)**. Champions without a verified guide show kit facts and external research links rather than invented items/runes.
 
 The original 38 composition profiles remain **heuristic sample ratings**; other champions' frontline/engage/peel/etc. traits are unreviewed and receive neutral credit. Unknown allied traits do not count as zero strength. Situational-item and general game-plan advice remain heuristic. All 173 champions can be analyzed, but statistical and heuristic coverage are separate.
 
@@ -184,7 +220,7 @@ Draftwise is not endorsed by Riot Games and does not reflect the views or opinio
 
 ### Personal ADC mode
 
-The app starts with Draven, Twitch, Caitlyn and Ashe and an editable example lane. It compares all four eligible picks and includes a source-linked ADC matchup notebook for ten common ADC opponents, with extra threat notes for Nautilus and Lux. Other champions and roles remain available. `Load example` restores the original top-lane demo.
+The app starts with Draven, Twitch, Caitlyn and Ashe and an editable example lane. It compares all four eligible picks and includes a source-linked ADC matchup notebook for ten common ADC opponents, with extra threat notes for Nautilus and Lux. Other champions and roles remain available. `Load ADC example` restores the focused ADC demo; `Try top-lane example` opens the original top-lane demo.
 
 The notebook is a small reviewed mechanics library, separate from live OP.GG statistics. It does not supply matchup win rates, matchup-specific builds or rune substitutions. Each note links its evidence and shows its review date; unreviewed opponents are labeled. See [data sources](docs/DATA_SOURCES.md).
 
@@ -203,7 +239,7 @@ Onetricks evidence is stored in the same database and shown separately from OP.G
 
 This batch contains six matchup observations for the focused champions, reviewed from indexed public counter pages on October 20, 2026. Their source patch is unknown and some source crawls are older: these are **reference snapshots, not current live data**. It contains no matchup-specific builds. Direct HTTP access encountered a security checkpoint, and no scraper bypass is implemented. [Onetricks import format and limits](docs/ONETRICKS.md).
 
-GitHub Actions runs backend tests, frontend format/build checks, browser flows and a container persistence smoke test on pushes/PRs. The Docker/EC2 configuration is prepared but **not deployed**. [Deployment instructions](docs/DEPLOYMENT.md).
+GitHub Actions runs backend tests, frontend format/build checks, browser flows and a container persistence smoke test on pushes/PRs. The app is deployed on AWS EC2 with a persistent encrypted volume and HTTPS. CI verifies pushes; production releases remain manual. [Deployment instructions](docs/DEPLOYMENT.md).
 
 ### Champion toolkit coverage
 
