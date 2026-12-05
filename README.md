@@ -1,6 +1,6 @@
 # Draftwise — AI League Draft Assistant
 
-**Live AWS demo:** https://77.112.209.133.sslip.io
+**Live AWS demo:** https://draftdiff.77.112.209.133.sslip.io
 
 A working CS4800 Software Engineering with AI MVP. Enter a League draft, choose a personal champion pool, and get up to three contextual recommendations with transparent scores, matchup notes, runes, item suggestions, and a game plan.
 
